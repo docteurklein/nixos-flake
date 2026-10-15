@@ -3,7 +3,6 @@
     inputs.nix-snapshotter.nixosModules.default
     inputs.niri.nixosModules.niri
     inputs.agenix.nixosModules.default
-    inputs.usb-phone-lock.nixosModules.default
   ];
 
   options = with lib.types; {
@@ -24,29 +23,6 @@
   config = {
 
     home-manager.sharedModules = [ inputs.agenix.homeManagerModules.default ];
-
-    security.usbPhoneLock = {
-      enable = false;
-      user = "florian";
-
-      # Multiple phones - any one unlocks
-      phones = [
-        { id = "2a70:9011"; type = "android"; name = "one plus"; }
-      ];
-
-      # Grace period - seconds before locking after disconnect
-      gracePeriod = 5;
-
-      # Periodic check - verify phone unlocked every N seconds
-      periodicCheck = 300;  # 5 minutes
-
-      # PAM integration for password-less unlock
-      pamUnlock = true;
-      lockServices = [ "swaylock" ];
-
-      # Lock after resume if phone not present/unlocked
-      lockOnSuspend = true;
-    };
 
     age.secrets.proton-auth-user-pass.file = ../secrets/proton-auth-user-pass;
     age.secrets.proton-ca.file = ../secrets/proton-ca;
@@ -315,10 +291,13 @@
     };
 
     services = {
-      # ollama = {
-      #   enable = true;
-      #   acceleration = "cuda";
-      # };
+      ollama = {
+        enable = true;
+        package = pkgs.ollama-cuda;
+        environmentVariables = {
+          OLLAMA_CONTEXT_LENGTH = "32768";
+        };
+      };
       logrotate = {
         enable = true;
       };
@@ -456,10 +435,10 @@
       man.enable = false;
     };
     programs = {
+      nix-ld.enable = true;
       niri = {
         enable = true;
       };
-      # steam.enable = true;
       ssh.startAgent = false;
       fish.enable = true;
     };
@@ -551,9 +530,11 @@
         substituters = [
           "https://cache.nixos.org"
           "https://nix-community.cachix.org"
+          "https://cache.nixos-cuda.org"
         ];
         trusted-public-keys = [
           "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
+          "cache.nixos-cuda.org:74DUi4Ye579gUqzH4ziL9IyiJBlDpMRn9MBN8oNan9M="
         ];
         max-jobs = lib.mkDefault 8;
         sandbox = false;
@@ -586,7 +567,7 @@
       autoUpgrade = {
         enable = true;
         allowReboot = false;
-        flake = "/etc/nixos-flake";
+        flake = "/etc/nixos";
         flags = [
           "--print-build-logs"
           "--commit-lock-file"

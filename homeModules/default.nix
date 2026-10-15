@@ -12,18 +12,6 @@
     home.stateVersion = "23.05"; # keep to lowest possible to prove BC
     programs.home-manager.enable = true;
 
-    services.usbPhoneLock = {
-      enable = false;
-
-      phones = [
-        { id = "2a70:9011"; type = "android"; name = "one plus"; }
-      ];
-
-      gracePeriod = 5;
-      notifications = true;  # Desktop notifications
-      periodicCheck = 300;
-    };
-
     # programs.git.iniContent."sendemail.free".smtpUser = lib.mkForce "florian.klein";
     programs.git = {
       enable = true;
@@ -272,6 +260,12 @@
             args = ["lsp-proxy"];
             timeout = 10;
           };
+          pyright = {
+            command = "pyright-langserver";
+            args = ["--stdio"];
+            config = {};
+            timeout = 10;
+          };
         };
         language = [
           {
@@ -287,6 +281,10 @@
             language-servers = [ "pgtools" ];
             roots = ["postgrestools.jsonc" ".git"];
             file-types = ["sql"];
+          }
+          {
+            name = "python";
+            language-servers = [ "pyright" ];
           }
         ];
       };

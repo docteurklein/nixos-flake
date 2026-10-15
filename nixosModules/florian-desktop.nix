@@ -24,6 +24,9 @@
   services.xserver.xkb.layout = "fr";
   services.xserver.xkb.variant = "bepo";
 
+  programs = {
+    steam.enable = true;
+  };
   hardware.graphics = {
     enable = true;
     # enable32Bit = lib.mkForce false;

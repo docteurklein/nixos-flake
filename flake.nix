@@ -37,18 +37,13 @@
       url = "github:pdtpartners/nix-snapshotter";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    usb-phone-lock = {
-      url = "github:robcohen/usb-phone-lock";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
-  outputs = inputs@{ self, flake-parts, nixos-generators, usb-phone-lock, ... }:
+  outputs = inputs@{ self, flake-parts, nixos-generators, ... }:
     flake-parts.lib.mkFlake { inherit inputs; } {
       imports = [
         ./nixosConfigurations/florian-desktop.nix
         ./nixosConfigurations/dell-xps-13.nix
-        # ./nixosConfigurations/phone.nix
         ./homeConfigurations/florian.nix
       ];
       systems = [ "x86_64-linux" "aarch64-linux" ];
@@ -69,7 +64,6 @@
             ];
             format = "install-iso";
           };
-          # phone-disk-images = self.nixosConfigurations.phone.config.mobile.outputs.android.android-fastboot-images;
         };
       };
     };
