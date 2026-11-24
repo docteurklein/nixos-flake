@@ -142,6 +142,9 @@
       DefaultTimeoutStopSec = 20;
     };
 
+    # services.harmonia.enable = true;
+    # services.harmonia.signKeyPaths = [ "/var/lib/secrets/harmonia.secret" ];
+    
     services.resolved.enable = true;
 
     services.nohang = {
@@ -233,6 +236,9 @@
           enabledCollectors = ["systemd"];
         };
         postgres = {
+          # dataSourceName = "user=postgres dbname=postgres host=localhost sslmode=disable";
+          dataSourceName = "user=postgres dbname=httpg host=10.250.1.2 sslmode=disable";
+          extraFlags = ["--collector.stat_statements"];
           enable = true;
         };
       };
@@ -241,6 +247,12 @@
           job_name = "nixos";
           static_configs = [{
             targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.node.port}" ];
+          }];
+        }
+        {
+          job_name = "postgres";
+          static_configs = [{
+            targets = [ "127.0.0.1:${toString config.services.prometheus.exporters.postgres.port}" ];
           }];
         }
       ];
@@ -292,7 +304,7 @@
 
     services = {
       ollama = {
-        enable = true;
+        enable = false;
         package = pkgs.ollama-cuda;
         environmentVariables = {
           OLLAMA_CONTEXT_LENGTH = "32768";
@@ -313,7 +325,12 @@
           PermitRootLogin = "no";
           PasswordAuthentication = false;
         };
-        ports = [ 22 ];
+        listenAddresses = [
+          {
+            addr = "0.0.0.0";
+            port = 22;
+          }
+        ];
       };
       pipewire = {
         enable = true;
@@ -332,6 +349,11 @@
           pgvector
           pgsql-http
         ];
+        authentication = pkgs.lib.mkForce ''
+          local all      all               trust
+          host  all      all   0.0.0.0/0   trust
+          host  all      all   ::/0        trust
+        '';
         settings = let
           ram = config.resources.ram * 0.75; ## @TODO use config.systemd.services.postgresql.serviceConfig.MemoryMax
         in rec {
@@ -340,11 +362,14 @@
           logging_collector = true;
           log_disconnections = true;
           log_destination = lib.mkForce "syslog";
+          log_line_prefix = "%m [%p] %q%u@%d (%a) %e: ";
+
           log_temp_files = 0;
           wal_level = "logical";
           #"auto_explain.log_nested_statements" = true;
           #"auto_explain.log_min_duration" = 0;
           shared_preload_libraries = "auto_explain,pg_hint_plan,pg_stat_statements";
+          output_plugin_libraries = "wal2json";
           max_connections = 100;
           # shared_buffers = "${toString (builtins.ceil (ram / 4) / 1000 / 1000)} GB"; # 1/4th of RAM
           # work_mem = builtins.ceil ((ram / max_connections) / 4); # 1/4th of RAM / max_connections
@@ -424,10 +449,9 @@
         # mkpasswd -m sha-512 password
         hashedPassword = "$6$Qxe1C3WtH06$Tl9DzDcMqtuhASktIm.raH/cICBkcquiBYhB./ZhmC6S6IeBmT3uhIBX6dNNXa46GQJDt9hhHF1sCy25fAnfD.";
         openssh.authorizedKeys.keys = [
-          "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDNFd+owyL4UYCZM9PqJnl2Z6SMeBQQmZdi09tXCTgzLxWL1LnLyB45GoDLSt9PWkcy8+Dhk3SU1JRI32rwXdpPSCGXYETLvrxGKyZ7ySxl+tdVcdOawOvb5MC3+258SDK8b2Fz0pDCZAUl8NYyDv27efO4m2JH27DWoCOMk3DezAk+itLzNeRh61LJd/9+H7ZvqyXDjSdS12GlfVGs4MFAALq5zZXX76dh4Xs21XC6IwZK7Dq8NE0WARJT8OL8IT+tTcs0qoQDNBd+eb4Llxe7pRcnM/Pd9Wo0ceKGdjfIiOKRaFN6Q7WzI+l+fVdHa4vFHQVxOOydmD2F0jVIzXoT florian@florian"
+          "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQDNFd+owyL4UYCZM9PqJnl2Z6SMeBQQmZdi09tXCTgzLxWL1LnLyB45GoDLSt9PWkcy8+Dhk3SU1JRI32rwXdpPSCGXYETLvrxGKyZ7ySxl+tdVcdOawOvb5MC3+258SDK8b2Fz0pDCZAUl8NYyDv27efO4m2JH27DWoCOMk3DezAk+itLzNeRh61LJd/9+H7ZvqyXDjSdS12GlfVGs4MFAALq5zZXX76dh4Xs21XC6IwZK7Dq8NE0WARJT8OL8IT+tTcs0qoQDNBd+eb4Llxe7pRcnM/Pd9Wo0ceKGdjfIiOKRaFN6Q7WzI+l+fVdHa4vFHQVxOOydmD2F0jVIzXoT"
           "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAICYjyOT9I0Tpr72BeMjQbq7aP0Pj+octMDI5yDnn/BKy"
-        ];
-        packages = with pkgs; [
+          "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHVRstEAtK+/Jg4z8MWUNWQi99CjJ6L96ZSVuoH1w0in"
         ];
       };
     };
@@ -444,6 +468,13 @@
     };
     programs.dconf.enable = true;
 
+    programs.git = {
+      enable = true;
+      config = {
+        safe.directory = "/etc/nixos";
+      };
+    };
+
     services.nixseparatedebuginfod2.enable = true;
 
     environment = {
@@ -454,6 +485,7 @@
         LIBCLANG_PATH = "${pkgs.libclang.lib}/lib";
         LESS = "-SRXFi";
         NIXPKGS_ALLOW_UNFREE = "1";
+        VLC_PLUGIN_PATH = "${pkgs.vlc-bittorrent}";
       };
       pathsToLink = [
         "/libexec"
@@ -483,6 +515,7 @@
         gnumake
         # stremio
         alacritty
+        kitty
         docker-compose
         gcc
         wget
@@ -501,6 +534,7 @@
         pavucontrol
         pulseaudio-ctl
         vlc
+        vlc-bittorrent
         nil
       ];
     };
@@ -526,6 +560,9 @@
 
     nix = {
       package = pkgs.nixVersions.stable;
+      registry = {
+        n.flake = inputs.nixpkgs;
+      };
       settings = {
         substituters = [
           "https://cache.nixos.org"
@@ -543,14 +580,14 @@
         auto-optimise-store = true;
         allow-import-from-derivation = true;
         accept-flake-config = true;
-        system-features = [ "recursive-nix" ];
+        system-features = [ "recursive-nix" "builder-rpc-v0"];
         extra-platforms = config.boot.binfmt.emulatedSystems;
+        experimental-features = ["nix-command" "flakes" "impure-derivations" "ca-derivations" "dynamic-derivations" "recursive-nix"];
+        keep-outputs = true;
+        keep-derivations = false;
       };
-      extraOptions = ''
-        experimental-features = nix-command flakes impure-derivations ca-derivations recursive-nix
-        keep-outputs = true
-        keep-derivations = true
-      '';
+      # extraOptions = ''
+      # '';
       gc = {
         automatic = true;
         dates = "weekly";
@@ -569,8 +606,9 @@
         allowReboot = false;
         flake = "/etc/nixos";
         flags = [
+          "--update-input" "nixpkgs"
+          # "--commit-lock-file" 
           "--print-build-logs"
-          "--commit-lock-file"
         ];
         dates = "weekly";
       };

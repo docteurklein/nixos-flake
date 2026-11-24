@@ -140,7 +140,7 @@
               urls = [{
                 template = "https://search.nixos.org/packages";
                 params = [
-                  { name = "type"; value = "packages"; }
+                  { name = "channel"; value = "unstable"; }
                   { name = "query"; value = "{searchTerms}"; }
                 ];
               }];
@@ -151,7 +151,7 @@
               urls = [{
                 template = "https://search.nixos.org/options";
                 params = [
-                  { name = "type"; value = "options"; }
+                  { name = "channel"; value = "unstable"; }
                   { name = "query"; value = "{searchTerms}"; }
                 ];
               }];
@@ -216,6 +216,13 @@
       enable = true;
       settings = {
         editor = {
+          auto-save = {
+            focus-lost = true;
+            after-delay = {
+              enable = true;
+              timeout = 1000;
+            };
+          };
           file-picker = {
             hidden = false;
           };
@@ -236,6 +243,7 @@
           cursor-shape = {
             insert = "bar";
             select = "underline";
+            normal = "underline";
           };
           continue-comments = false;
         };
@@ -296,16 +304,40 @@
     };
 
     programs.alacritty.enable = true;
+    programs.kitty = {
+      enable = true;
+      shellIntegration ={
+        enableFishIntegration = true;
+        mode = "no-rc no-cursor";
+      };
+      font = {
+        name = "DejaVu Sans Mono";
+        size = 13;
+      };
+      settings = {
+        cursor_shape = "block";
+        cursor_trail = 1;
+        cursor_trail_start_threshold = 0;
+        cursor_trail_decay = "0.1 0.3";
+        custom_shaders = "cursor-trail-blaze";
+      };
+    };
 
     programs.bluetuith.enable = true;
 
     programs.waybar = {
       enable = true;
       systemd.enable = true;
+      style = ''
+        .module {
+          min-width: 150px;
+        }
+      '';
       settings.mainBar = {
         layer = "top";
         position = "top";
         height = 30;
+        spacing = 4;
 
         modules-right = [ "wireplumber" "cpu" "temperature" "memory" "disk" "battery" "bluetooth" "network" "network#dl" "network#ul" "clock#date" "clock#time" ];
 
