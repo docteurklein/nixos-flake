@@ -3,6 +3,7 @@
     inputs.nix-snapshotter.nixosModules.default
     inputs.niri.nixosModules.niri
     inputs.agenix.nixosModules.default
+    inputs.httpg.nixosModules.postgres
   ];
 
   options = with lib.types; {
@@ -237,7 +238,7 @@
         };
         postgres = {
           # dataSourceName = "user=postgres dbname=postgres host=localhost sslmode=disable";
-          dataSourceName = "user=postgres dbname=httpg host=10.250.1.2 sslmode=disable";
+          dataSourceName = "user=postgres dbname=httpg host=10.0.0.2 sslmode=disable";
           extraFlags = ["--collector.stat_statements"];
           enable = true;
         };
@@ -261,8 +262,8 @@
     networking = {
       bridges.br0 = {};
       interfaces.br0.ipv4.addresses = [{
-        address = "10.250.0.0";
-        prefixLength = 16;
+        address = "10.0.0.0";
+        prefixLength = 8;
       }];
       # nameservers = [ "1.1.1.1" "8.8.8.8" ];
       useDHCP = true;
@@ -337,57 +338,6 @@
         alsa.enable = true;
         alsa.support32Bit = true;
         pulse.enable = true;
-      };
-      postgresql = {
-        enable = true;
-        package = pkgs.postgresql_18;
-        extensions = with pkgs.postgresql18Packages; [
-          wal2json
-          pg_ivm
-          pg_hint_plan
-          # plv8
-          pgvector
-          pgsql-http
-        ];
-        authentication = pkgs.lib.mkForce ''
-          local all      all               trust
-          host  all      all   0.0.0.0/0   trust
-          host  all      all   ::/0        trust
-        '';
-        settings = let
-          ram = config.resources.ram * 0.75; ## @TODO use config.systemd.services.postgresql.serviceConfig.MemoryMax
-        in rec {
-          log_connections = true;
-          log_statement = "all";
-          logging_collector = true;
-          log_disconnections = true;
-          log_destination = lib.mkForce "syslog";
-          log_line_prefix = "%m [%p] %q%u@%d (%a) %e: ";
-
-          log_temp_files = 0;
-          wal_level = "logical";
-          #"auto_explain.log_nested_statements" = true;
-          #"auto_explain.log_min_duration" = 0;
-          shared_preload_libraries = "auto_explain,pg_hint_plan,pg_stat_statements";
-          output_plugin_libraries = "wal2json";
-          max_connections = 100;
-          # shared_buffers = "${toString (builtins.ceil (ram / 4) / 1000 / 1000)} GB"; # 1/4th of RAM
-          # work_mem = builtins.ceil ((ram / max_connections) / 4); # 1/4th of RAM / max_connections
-          # effective_cache_size = builtins.ceil(ram * 0.75); # 75% of total RAM
-          # effective_cache_size = "${toString (builtins.ceil (ram * 0.75) / 1000 / 1000)} GB"; # 1/4th of RAM
-          maintenance_work_mem = "1GB";
-          checkpoint_completion_target = 0.9;
-          wal_buffers = "16MB";
-          default_statistics_target = 100;
-          random_page_cost = 1.1;
-          effective_io_concurrency = 200;
-          min_wal_size = "1GB";
-          max_wal_size = "4GB";
-          max_worker_processes = 6;
-          max_parallel_workers_per_gather = 3;
-          max_parallel_workers = 6;
-          max_parallel_maintenance_workers = 3;
-        };
       };
     };
 

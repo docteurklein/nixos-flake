@@ -328,15 +328,10 @@
     programs.waybar = {
       enable = true;
       systemd.enable = true;
-      style = ''
-        .module {
-          min-width: 150px;
-        }
-      '';
       settings.mainBar = {
         layer = "top";
         position = "top";
-        height = 30;
+        height = 20;
         spacing = 4;
 
         modules-right = [ "wireplumber" "cpu" "temperature" "memory" "disk" "battery" "bluetooth" "network" "network#dl" "network#ul" "clock#date" "clock#time" ];
@@ -345,7 +340,6 @@
           "format-connected" = " {device_alias}";
         	"format-connected-battery" = " {device_alias} {device_battery_percentage}%";
         };
-
         cpu = {
           format = "cpu: {usage}% load: {load}";
         };
@@ -365,10 +359,12 @@
         "network#dl" = {
           format = "DL: {bandwidthDownBytes}";
           interval = 2;
+          min-length = 12;
         };
         "network#ul" = {
           format = "UL: {bandwidthUpBytes}";
           interval = 2;
+          min-length = 12;
         };
         "clock#date" = {
           format = "{:%a %d/%m}";
