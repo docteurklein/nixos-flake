@@ -425,6 +425,9 @@
       };
     };
 
+    services.kmscon.enable = true;
+    services.bootvine.enable = true;
+
     services.nixseparatedebuginfod2.enable = true;
 
     environment = {
